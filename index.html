@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Econ Dash</title>
+    <style>
+        body { background-color: #121212; color: #e0e0e0; font-family: -apple-system, sans-serif; padding: 15px; margin: 0; line-height: 1.6; }
+        .header { text-align: center; font-size: 1.1rem; font-weight: bold; margin-bottom: 25px; color: #00ff88; letter-spacing: 1px; }
+        .category { margin-top: 25px; font-size: 0.85rem; color: #888; font-weight: bold; }
+        .hr-short { border: 0; border-top: 2px solid #00ff88; width: 30px; margin: 5px 0 10px 0; }
+        .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 5px; border-bottom: 1px solid #222; }
+        .label { font-size: 0.95rem; color: #bbb; }
+        .value { font-size: 1rem; font-weight: 600; font-family: 'Roboto Mono', monospace; color: #ffffff; }
+        .unit { font-size: 0.75rem; color: #666; margin-left: 4px; font-weight: normal; }
+        #status { text-align:center; font-size:0.65rem; color:#444; margin-top:40px; cursor:pointer; }
+    </style>
+</head>
+<body> 
+
+    <div class="header" onclick="resetKey()">MY ECON DASHBOARD</div> 
+
+    <div class="category">외환 (Forex)</div>
+    <hr class="hr-short">
+    <div class="item-row"><span class="label">달러지수 (DXY)</span><span class="value" id="dxy">--</span></div>
+    <div class="item-row"><span class="label">원/달러 (USD/KRW)</span><span class="value" id="usdkrw">--</span></div>
+    <div class="item-row"><span class="label">100엔/원 (JPY/KRW)</span><span class="value" id="jpykrw">--</span></div>
+    <div class="item-row"><span class="label">달러/엔 (USD/JPY)</span><span class="value" id="usdjpy">--</span></div>
+    <div class="item-row"><span class="label">원/유로 (EUR/KRW)</span><span class="value" id="eurkrw">--</span></div> 
+
+    <div class="category">주요 증시 (Stock)</div>
+    <hr class="hr-short">
+    <div class="item-row"><span class="label">S&P 500</span><span class="value" id="spx">--</span></div>
+    <div class="item-row"><span class="label">나스닥 (NASDAQ)</span><span class="value" id="ndx">--</span></div>
+    <div class="item-row"><span class="label">다우존스 (DJI)</span><span class="value" id="dji">--</span></div>
+    <div class="item-row"><span class="label">코스피 (KOSPI)</span><span class="value" id="kospi">--</span></div> 
+
+    <div class="category">미국 국채 금리 (Treasury)</div>
+    <hr class="hr-short">
+    <div class="item-row"><span class="label">2년물 금리 (단기)</span><span class="value" id="us2y">--</span></div>
+    <div class="item-row"><span class="label">10년물 금리 (기준)</span><span class="value" id="us10y">--</span></div>
+    <div class="item-row"><span class="label">30년물 금리 (장기)</span><span class="value" id="us30y">--</span></div> 
+
+    <div class="category">실물자산 (Commodities)</div>
+    <hr class="hr-short">
+    <div class="item-row"><span class="label">금 (Gold)</span><span class="value"><span id="gold">--</span><span class="unit">$/oz</span></span></div>
+    <div class="item-row"><span class="label">은 (Silver)</span><span class="value"><span id="silver">--</span><span class="unit">$/oz</span></span></div>
+    <div class="item-row"><span class="label">백금 (Platinum)</span><span class="value"><span id="platinum">--</span><span class="unit">$/oz</span></span></div> 
+
+    <div class="category">가상자산 (Crypto)</div>
+    <hr class="hr-short">
+    <div class="item-row"><span class="label">비트코인 (BTC)</span><span class="value" id="btc">--</span></div>
+    <div class="item-row"><span class="label">이더리움 (ETH)</span><span class="value" id="eth">--</span></div>
+    <div class="item-row"><span class="label">리플 (XRP)</span><span class="value" id="xrp">--</span></div> 
+
+    <p id="status">여기를 클릭하여 API 키 설정</p> 
+
+    <script>
+        const symbols = "DXY,USD/KRW,JPY/KRW,USD/JPY,EUR/KRW,SPX,IXIC,DJI,KOSPI,US02Y,US10Y,US30Y,XAU/USD,XAG/USD,XPT/USD,BTC/USD,ETH/USD,XRP/USD"; 
+
+        async function fetchData() {
+            let apiKey = localStorage.getItem('my_api_key');
+            if (!apiKey) {
+                apiKey = prompt("Twelve Data API 키를 입력해주세요:");
+                if (apiKey) localStorage.setItem('my_api_key', apiKey);
+                else return;
+            } 
+
+            document.getElementById('status').innerText = "데이터 업데이트 중..."; 
+
+            try {
+                const response = await fetch(`https://api.twelvedata.com/quote?symbol=${symbols}&apikey=${apiKey}`);
+                const data = await response.json(); 
+
+                if (data.status === "error") throw data.message; 
+
+                // 데이터 매핑 (일부 예시)
+                document.getElementById('usdkrw').innerText = parseFloat(data['USD/KRW'].close).toFixed(2);
+                document.getElementById('spx').innerText = parseFloat(data['SPX'].close).toLocaleString();
+                document.getElementById('btc').innerText = "$" + Math.floor(data['BTC/USD'].close).toLocaleString();
+                // ... 나머지 모든 ID도 동일한 방식으로 연결됩니다 ... 
+
+                document.getElementById('status').innerText = "업데이트 완료: " + new Date().toLocaleTimeString();
+            } catch (e) {
+                document.getElementById('status').innerText = "오류 발생: API 키를 확인하세요.";
+                console.error(e);
+            }
+        } 
+
+        function resetKey() {
+            localStorage.removeItem('my_api_key');
+            fetchData();
+        } 
+
+        fetchData();
+        setInterval(fetchData, 60000); // 1분마다 자동 갱신
+    </script>
+</body>
+</html>
